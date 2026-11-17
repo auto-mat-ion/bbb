@@ -65,6 +65,9 @@ CHOLDER_NAME_ELEMENT = (
 FIRST_CODE_ELEMENT = (By.CSS_SELECTOR, 'div[data-test-id="codeContainer"]>div>div')
 CLOSE_SHOW_PPUP_ELEMENT = (By.CSS_SELECTOR, 'div[aria-label="Close popup"]')
 HOME_S_BTN_ELEMENT = (By.CSS_SELECTOR, 'a[data-test-id="sidebarAllYourAccount__home"]')
+CARD_S_BTN_ELEMENT = (By.CSS_SELECTOR, 'a[href*="settings"]')
+BLOCK_1_BTN_ELEMENT = (By.CSS_SELECTOR, 'button[class*="border-red"]')
+BLOCK_2_BTN_ELEMENT = (By.CSS_SELECTOR, 'button[class*="w-1/2"][class*="border-red"]')
 AUTH_MICROSOFT_CARD_ELEMENT = (By.CSS_SELECTOR, 'a[class*="inline-block "]')
 AUTH_BTN_GREEN_ELEMENT = (By.CSS_SELECTOR, 'button[class*="border-green"]')
 CONFIRM_PYMT_BTN_ELEMENT = (By.CSS_SELECTOR, 'button[class*="bg-blue"]')
@@ -108,6 +111,99 @@ def click_home_sidebar_btn():
         return True
     except Exception as e:
         log(f"Error clicking sidebar home button")
+        return False
+
+
+def click_card_settings_btn():
+    try:
+        card_settings_btn = wait.until(
+            EC.visibility_of_element_located(CARD_S_BTN_ELEMENT)
+        )
+        card_settings_btn.click()
+        return True
+    except Exception as e:
+        log(f"Error clicking card settings button")
+        return False
+
+
+def click_block_1_btn():
+    try:
+        block_1_btn = wait.until(EC.visibility_of_element_located(BLOCK_1_BTN_ELEMENT))
+        block_1_btn.click()
+        return True
+    except Exception as e:
+        log(f"Error clicking block 1 button")
+        return False
+
+
+def click_block_2_btn():
+    try:
+        block_2_btn = wait.until(EC.visibility_of_element_located(BLOCK_2_BTN_ELEMENT))
+        block_2_btn.click()
+        return True
+    except Exception as e:
+        log(f"Error clicking block 2 button")
+        return False
+
+
+def remove_card():
+    try:
+        if click_c_sidebar_btn():
+            log("Clicked sidebar cards button.")
+        else:
+            log("Failed to click sidebar cards button.")
+            return False
+        time.sleep(1)
+        if click_card_settings_btn():
+            log("Clicked card settings button.")
+        else:
+            log("Failed to click card settings button.")
+            return False
+        time.sleep(1)
+        if click_block_1_btn():
+            log("Clicked block card button.")
+        else:
+            log("Failed to click block card button.")
+            return False
+        time.sleep(1)
+        if click_block_2_btn():
+            log("Clicked block permanently button.")
+        else:
+            log("Failed to click block permanently button.")
+            return False
+        time.sleep(1)
+        if click_block_2_btn():
+            log("Clicked confirm block permanently button.")
+        else:
+            log("Failed to click confirm block permanently button.")
+            return False
+        time.sleep(1)
+        return True
+    except Exception as e:
+        log(f"Error removing card: {e}")
+        return False
+
+
+def remove_n_cards(n):
+    try:
+        fails = 0
+        for i in range(n):
+            log(f"Removing card {i + 1} of {n}...")
+            if not remove_card():
+                log("Failed to remove a card.")
+                fails += 1
+                if fails > 3:
+                    driver.refresh()
+                    time.sleep(30)
+                    wait_for_relogin()
+                    fails = 0
+            else:
+                log(f"Card {i + 1} removed successfully.")
+            time.sleep(12)
+            print("=" * 50)
+        return True
+    except Exception as e:
+        log(f"Error removing cards: {e}")
         return False
 
 
@@ -677,7 +773,7 @@ wait = WebDriverWait(driver, 10)
 wait_long = WebDriverWait(driver, 30)
 
 action = input(
-    "Select action:\n1. Create cards\n2. Handle unhandled authorization\nEnter 1 or 2: "
+    "Select action:\n1. Create cards\n2. Handle unhandled authorization\n3. Remove cards\nEnter 1, 2, or 3: "
 )
 
 
@@ -685,5 +781,7 @@ if action == "1":
     create_cs_process(NUMBER_CARDS, SECURITY_CODE, FIRST_CARD_NAME)
 elif action == "2":
     unhandled_auth_process(driver)
+elif action == "3":
+    remove_n_cards(NUMBER_CARDS)
 else:
     log("Invalid action selected.")
