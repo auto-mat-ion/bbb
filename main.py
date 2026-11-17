@@ -370,6 +370,25 @@ def auth_user():
         a_elements = wait.until(
             EC.visibility_of_all_elements_located(AUTH_MICROSOFT_CARD_ELEMENT)
         )
+        retries = 3
+        while (
+            retries > 0
+            and len(
+                [
+                    a
+                    for a in a_elements
+                    if "authorize your online payment" in a.text.lower()
+                ]
+            )
+            == 0
+        ):
+            # log("No auth prompt waiting. Retrying...")
+            time.sleep(1)
+            a_elements = wait.until(
+                EC.visibility_of_all_elements_located(AUTH_MICROSOFT_CARD_ELEMENT)
+            )
+            retries -= 1
+
         auth_element = [
             a for a in a_elements if "authorize your online payment" in a.text.lower()
         ][0]
