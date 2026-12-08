@@ -78,7 +78,14 @@ DONE_PAGE_BACK_BTN_ELEMENT = (
     By.CSS_SELECTOR,
     'div[role="button"][class*="inline-block"]',
 )
-# _ELEMENT = (By.CSS_SELECTOR, "ELLLLLL")
+IMMEDIATE_BACK_BTN_ELEMENT = (
+    By.CSS_SELECTOR,
+    'div[class*="inline-block"][role="button"]',
+)
+DISMISS_PAYMENT_BTN = (
+    By.CSS_SELECTOR,
+    'button[class*="text-center transition-colors p-0 font-bold text-blue"]',
+)
 
 
 def enter_card_name(name):
@@ -297,9 +304,34 @@ def click_debit_card():
         return False
 
 
+def click_dismiss_btn():
+    try:
+        dismiss_btn = three_sec_wait.until(
+            EC.visibility_of_element_located(DISMISS_PAYMENT_BTN)
+        )
+        dismiss_btn.click()
+    except:
+        log(f"Error clicking immediate back button: {e}")
+        return False
+
+
+def click_immediate_back_btn():
+    try:
+        back_btn = three_sec_wait.until(
+            EC.visibility_of_element_located(IMMEDIATE_BACK_BTN_ELEMENT)
+        )
+        back_btn.click()
+        return True
+    except Exception as e:
+        log(f"Error clicking immediate back button: {e}")
+        return False
+
+
 def is_login_page():
     try:
-        headers = wait.until(EC.visibility_of_all_elements_located(H1_TAG_ELEMENT))
+        headers = three_sec_wait.until(
+            EC.visibility_of_all_elements_located(H1_TAG_ELEMENT)
+        )
         if "log in to your bunq account" in [i.text.lower() for i in headers]:
             return True
         return False
@@ -353,7 +385,7 @@ def click_next_user():
 def authorize():
     if not click_next_user():
         wait_for_relogin()
-    time.sleep(2)
+    time.sleep(1)
     retry = 0
     status = True
     while status and retry < 3:
@@ -388,10 +420,12 @@ def auth_user():
                 EC.visibility_of_all_elements_located(AUTH_MICROSOFT_CARD_ELEMENT)
             )
             retries -= 1
-
+        auth_elements = [
+            a for a in a_elements if "authorize your online payment" in a.text.lower()
+        ]
         auth_element = [
             a for a in a_elements if "authorize your online payment" in a.text.lower()
-        ][0]
+        ][random.randint(0, len(auth_elements) - 1)]
         log(f"Found payment waiting for authentication. Starting auth")
         auth_element.click()
         time.sleep(1)
@@ -411,15 +445,18 @@ def auth_user():
         time.sleep(1)
         enter_security_code(SECURITY_CODE)
         time.sleep(5)
-        done_label_displayed()
-        time.sleep(0.5)
-        click_back_btn()
+        click_immediate_back_btn()
+        # done_label_displayed()
+        # time.sleep(0.5)
+        # click_back_btn()
         print("==" * 10)
         return True
     except Exception as e:
         try:
+            # if stage == "Confirm payment button":
+            #     click_dismiss_btn()
+            #     click_immediate_back_btn()
             log(f"Authorising user not done: {stage}")
-            # close_show_ppup()
         except:
             log(f"Authorising user not done: {e}")
         return False
@@ -502,6 +539,13 @@ def enter_security_code(code):
         security_code_input.send_keys(code)
         return True
     except Exception as e:
+        try:
+            click_dismiss_btn()
+            click_immediate_back_btn()
+            driver.refresh()
+            time.sleep(30)
+        except:
+            log(f"Error dismissing and clicking immediate back button: {e}")
         log(f"Error entering security code.")
         return False
 
@@ -696,7 +740,7 @@ def wait_for_relogin():
             time.sleep(1)
         send_telegram_messages("User logged in successfully.")
         log("User logged in successfully.")
-        time.sleep(100)
+        time.sleep(10)
         return True
     except Exception as e:
         log(f"Error waiting for relogin: {e}")
@@ -740,10 +784,10 @@ def unhandled_auth_process(driver):
         try:
             authorize()
             log("--" * 10)
-            time.sleep(3)
+            time.sleep(1)
             if refresher % 15 == 0:
                 driver.refresh()
-                time.sleep(30)
+                time.sleep(45)
                 wait_for_relogin()
             refresher += 1
         except Exception as e:
@@ -788,8 +832,9 @@ driver.maximize_window()
 time.sleep(3)
 driver.get("https://web.bunq.com/")
 
+three_sec_wait = WebDriverWait(driver, 3)
 wait = WebDriverWait(driver, 10)
-wait_long = WebDriverWait(driver, 30)
+wait_long = WebDriverWait(driver, 45)
 
 action = input(
     "Select action:\n1. Create cards\n2. Handle unhandled authorization\n3. Remove cards\nEnter 1, 2, or 3: "
