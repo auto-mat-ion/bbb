@@ -64,6 +64,7 @@ CHOLDER_NAME_ELEMENT = (
 )
 FIRST_CODE_ELEMENT = (By.CSS_SELECTOR, 'div[data-test-id="codeContainer"]>div>div')
 CLOSE_SHOW_PPUP_ELEMENT = (By.CSS_SELECTOR, 'div[aria-label="Close popup"]')
+BLOCK_CARD_WARNING_ELEMENT = (By.CSS_SELECTOR, 'div[class*="text-center text-red"]')
 HOME_S_BTN_ELEMENT = (By.CSS_SELECTOR, 'a[data-test-id="sidebarAllYourAccount__home"]')
 CARD_S_BTN_ELEMENT = (By.CSS_SELECTOR, 'a[href*="settings"]')
 BLOCK_1_BTN_ELEMENT = (By.CSS_SELECTOR, 'button[class*="border-red"]')
@@ -197,20 +198,38 @@ def remove_n_cards(n):
         for i in range(n):
             log(f"Removing card {i + 1} of {n}...")
             if not remove_card():
-                log("Failed to remove a card.")
                 fails += 1
-                if fails > 3:
+                log("Failed to remove a card.")
+                if fast_block_card_warning():
+                    print("Speed warning shown!")
                     driver.refresh()
-                    time.sleep(30)
+                    time.sleep(60)
                     wait_for_relogin()
-                    fails = 0
+                else:
+                    print("Speed warning not shown!")
+                    if fails > 3:
+                        driver.refresh()
+                        time.sleep(30)
+                        wait_for_relogin()
+                        fails = 0
             else:
                 log(f"Card {i + 1} removed successfully.")
-            time.sleep(12)
+            time.sleep(3)
             print("=" * 50)
         return True
     except Exception as e:
         log(f"Error removing cards: {e}")
+        return False
+
+
+def fast_block_card_warning():
+    try:
+        warning_element = wait.until(
+            EC.visibility_of_element_located(BLOCK_CARD_WARNING_ELEMENT)
+        )
+        return "using the bunq app faster than expected" in warning_element.text.lower()
+    except Exception as e:
+        # log(f"Error clicking block card warning: {e}")
         return False
 
 
@@ -474,6 +493,21 @@ def click_right_swiper_button():
         return False
 
 
+def click_right_swiper_button_10fold():
+    try:
+        right_swiper_btn = wait.until(
+            EC.visibility_of_element_located(RIGHT_BUTTON_SWIPER_ELEMENT)
+        )
+        # for i in range(30):
+        #     driver.execute_script("arguments[0].click();", right_swiper_btn)
+        for i in range(30):
+            right_swiper_btn.click()
+        return True
+    except Exception as e:
+        log(f"Error clicking right swiper button: {e}")
+        return False
+
+
 def click_left_swiper_button():
     try:
         left_swiper_btn = wait.until(
@@ -500,7 +534,7 @@ def click_add_c_button(driver):
                 add_c_btn.click()
                 return True
             except Exception as e:
-                if not click_right_swiper_button():
+                if not click_right_swiper_button_10fold():
                     if is_login_page():
                         return False
                     elif fail_times >= 3:
